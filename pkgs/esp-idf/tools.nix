@@ -1,23 +1,24 @@
-{ toolSpecList # The `tools` entry in `tools/tools.json` in an ESP-IDF checkout.
-, versionSuffix # A string to use in the version of the tool derivations.
+{
+  toolSpecList, # The `tools` entry in `tools/tools.json` in an ESP-IDF checkout.
+  versionSuffix, # A string to use in the version of the tool derivations.
 
-, stdenv
-, lib
-, fetchurl
-, makeWrapper
-, autoPatchelfHook
+  stdenv,
+  lib,
+  fetchurl,
+  makeWrapper,
+  autoPatchelfHook,
 
   # Dependencies for the various binary tools.
-, zlib
-, libusb1
-, udev
-, glibc
-, ncurses5
-, python3
-, python310
-, python311
-, python312
-, libxml2_13
+  zlib,
+  libusb1,
+  udev,
+  glibc,
+  ncurses5,
+  python3,
+  python311,
+  python312,
+  python313,
+  libxml2_13,
 }:
 
 let
@@ -38,18 +39,21 @@ let
     libusb1
     udev
     python3
-    python310
     python311
     python312
+    python313
     libxml2_13
   ];
 
-  toolSpecToDerivation = toolSpec:
+  toolSpecToDerivation =
+    toolSpec:
     let
       targetPlatform = systemToToolPlatformString.${stdenv.hostPlatform.system};
       targetVersionSpecs = builtins.elemAt toolSpec.versions 0;
       targetVersionSpec = targetVersionSpecs.${targetPlatform} or targetVersionSpecs.any;
-      platformOverrides = builtins.filter (o: lib.elem targetPlatform o.platforms) (toolSpec.platform_overrides or []);
+      platformOverrides = builtins.filter (o: lib.elem targetPlatform o.platforms) (
+        toolSpec.platform_overrides or [ ]
+      );
       mergedToolSpec = lib.foldl' lib.recursiveUpdate toolSpec platformOverrides;
     in
     mkToolDerivation {
@@ -62,7 +66,9 @@ let
 
       description = mergedToolSpec.description;
       homepage = mergedToolSpec.info_url;
-      license = { spdxId = mergedToolSpec.license; };
+      license = {
+        spdxId = mergedToolSpec.license;
+      };
       url = targetVersionSpec.url;
       sha256 = targetVersionSpec.sha256;
       runtimeDeps = commonRuntimeDeps;
@@ -71,27 +77,31 @@ let
       stripContainerDirs = mergedToolSpec.strip_container_dirs or 0;
       # export_paths specifies the directories that contain binaries
       # When there are not binaries to export, a path is specified as [""].
-      exportPaths = builtins.filter (path: path != [""]) (mergedToolSpec.export_paths or []);
+      exportPaths = builtins.filter (path: path != [ "" ]) (mergedToolSpec.export_paths or [ ]);
     };
 
   mkToolDerivation =
-    { pname
-    , version
-    , description
-    , homepage
-    , license
-    , url
-    , sha256
-    , runtimeDeps
-    , exportVars
-    , stripContainerDirs
-    , exportPaths
+    {
+      pname,
+      version,
+      description,
+      homepage,
+      license,
+      url,
+      sha256,
+      runtimeDeps,
+      exportVars,
+      stripContainerDirs,
+      exportPaths,
     }:
 
     let
       binPaths = map (path: lib.foldl' (a: b: if a == "" then b else "${a}/${b}") "" path) exportPaths;
-      exportVarsWrapperArgsList = lib.attrsets.mapAttrsToList (name: value: "--set \"${name}\" \"${value}\"") exportVars;
-    in stdenv.mkDerivation (finalAttrs: {
+      exportVarsWrapperArgsList = lib.attrsets.mapAttrsToList (
+        name: value: "--set \"${name}\" \"${value}\""
+      ) exportVars;
+    in
+    stdenv.mkDerivation (finalAttrs: {
       inherit pname version;
 
       src = fetchurl {
@@ -103,16 +113,20 @@ let
 
       # Configure autoPatchelfHook to ignore missing Python libraries that aren't available
       autoPatchelfIgnoreMissingDeps = [
-        "libpython3.13.so.1.0"
+        "libpython3.10.so.1.0"
         "libpython3.9.so.1.0"
         "libpython3.8.so.1.0"
         "libpython3.7.so.1.0"
         "libpython3.6.so.1.0"
       ];
 
-      phases = [ "unpackPhase" "installPhase" ] ++ lib.optionals stdenv.isLinux [ "fixupPhase" ];
+      phases = [
+        "unpackPhase"
+        "installPhase"
+      ]
+      ++ lib.optionals stdenv.isLinux [ "fixupPhase" ];
 
-      setSourceRoot = ''sourceRoot=$(echo ./${lib.strings.replicate stripContainerDirs "*/"})'';
+      setSourceRoot = "sourceRoot=$(echo ./${lib.strings.replicate stripContainerDirs "*/"})";
 
       # Expose binPaths as an array
       __structuredAttrs = true;
@@ -157,12 +171,20 @@ let
         inherit description homepage license;
       };
 
-      passthru = let
-        inherit (finalAttrs.finalPackage) outPath;
-      in {
-        exportVars = lib.mapAttrs (_: v: lib.replaceStrings ["\${TOOL_PATH}" "$TOOL_PATH"] [outPath outPath] v) exportVars;
-      };
+      passthru =
+        let
+          inherit (finalAttrs.finalPackage) outPath;
+        in
+        {
+          exportVars = lib.mapAttrs (
+            _: v: lib.replaceStrings [ "\${TOOL_PATH}" "$TOOL_PATH" ] [ outPath outPath ] v
+          ) exportVars;
+        };
     });
 
 in
-builtins.listToAttrs (builtins.map (toolSpec: lib.attrsets.nameValuePair toolSpec.name (toolSpecToDerivation toolSpec)) toolSpecList)
+builtins.listToAttrs (
+  builtins.map (
+    toolSpec: lib.attrsets.nameValuePair toolSpec.name (toolSpecToDerivation toolSpec)
+  ) toolSpecList
+)
