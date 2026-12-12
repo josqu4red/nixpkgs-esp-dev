@@ -2,7 +2,7 @@
   description = "ESP8266/ESP32 development tools";
 
   inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-25.11";
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
     flake-utils.url = "github:numtide/flake-utils";
   };
 
@@ -22,7 +22,7 @@
           inherit system;
           overlays = [ self.overlays.default ];
           config.permittedInsecurePackages = [
-            "python3.13-ecdsa-0.19.1"
+            "python3.14-ecdsa-0.19.2"
           ];
         };
       in
