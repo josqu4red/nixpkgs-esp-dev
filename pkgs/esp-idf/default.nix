@@ -1,8 +1,8 @@
 {
   owner ? "espressif",
   repo ? "esp-idf",
-  rev ? "v5.5.6",
-  sha256 ? "sha256-BmwOonYVbRkqqG8LmgxG52xlyAC3NWfBC9fNtbIDcec=",
+  rev ? "v6.1.1",
+  sha256 ? "sha256-TpTA8UIAo3aWSkRosozrOepQF6lka2x5/z8NfnHF8Rc=",
   toolsToInclude ? [
     "xtensa-esp-elf-gdb"
     "riscv32-esp-elf-gdb"
@@ -69,7 +69,9 @@ let
         # This list is from `tools/requirements/requirements.core.txt` in the
         # ESP-IDF checkout.
         setuptools
+        packaging
         click
+        rich-click
         pyserial
         cryptography
         pyparsing
@@ -83,14 +85,16 @@ let
         esp-idf-nvs-partition-gen
         esp-idf-panic-decoder
         esp-idf-size
+        esp-idf-sbom
         tree-sitter
         tree-sitter-grammars.tree-sitter-c
         pyclang
+        construct
         psutil
         rich
-        argcomplete
 
         freertos_gdb
+        idf-drivers-gdb
 
         # The esp idf vscode extension seems to want pip, too
         pip

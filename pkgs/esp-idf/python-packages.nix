@@ -1,95 +1,72 @@
 # Versions based on
-# https://dl.espressif.com/dl/esp-idf/espidf.constraints.v5.5.txt
-# on 2025-07-18.
+# https://dl.espressif.com/dl/esp-idf/espidf.constraints.v6.1.txt
+# on 2026-12-12.
 #
-# Versions found by running this in a fresh venv:
-# pip install -r esp-idf/tools/requirements/requirements.core.txt --constraint=espidf.constraints.v5.5.txt --dry-run
+# Versions found with ./update-python-packages.sh v6.1.1
 {
   fetchPypi,
   fetchurl,
   pythonPackages,
 }:
 with pythonPackages;
+let
+  # Most ESP-IDF tools ship pure Python wheels.
+  wheel =
+    pname: version: hash: dependencies:
+    buildPythonPackage {
+      inherit pname version dependencies;
+      format = "wheel";
+      src = fetchPypi {
+        inherit version hash;
+        pname = builtins.replaceStrings [ "-" ] [ "_" ] pname;
+        format = "wheel";
+        dist = "py3";
+        python = "py3";
+      };
+    };
+in
 rec {
-  idf-component-manager = buildPythonPackage rec {
-    pname = "idf-component-manager";
-    version = "2.2.2";
-    pyproject = true;
+  esp-pylib = wheel "esp-pylib" "1.2.1" "sha256-+wUBdnYgDjjcGCATyZTmLZCI03cIHIhWLhSi9aquZFY=" [
+    rich
+    rich-click
+    click
+    pyserial
+    websockets
+  ];
 
-    src = fetchPypi {
-      inherit version;
-      pname = "idf_component_manager";
-      sha256 = "sha256-HKOJIThQ05khSBhDzVjX+cF2hWrBivNZXmQZWBpIGvc=";
-    };
+  idf-component-manager =
+    wheel "idf-component-manager" "3.1.3" "sha256-mZsQ5RiJXvh7lZrWTzq9zkExo8/sLoIMfsbr9uo7v08="
+      [
+        psutil
+        rich
+        rich-click
+        esp-pylib
+        pyparsing
+        ruamel-yaml
+        requests
+        requests-file
+        requests-toolbelt
+        jsonref
+        pydantic
+        pydantic-core
+        pydantic-settings
+        pathvalidate
+        truststore
+      ];
 
-    build-system = [
-      setuptools
-    ];
-    doCheck = false;
-
-    propagatedBuildInputs = [
-      cachecontrol
-      cffi
-      click
-      colorama
-      jsonref
-
-      pydantic
-      pydantic-core
-      pydantic-core
-      pydantic-settings
-      pyparsing
-
-      packaging
-      pyyaml
-      ruamel-yaml
-      requests
-      requests-file
-      requests-toolbelt
-      schema
-      six
-      tqdm
-      typing-extensions
-      truststore
-    ]
-    ++ cachecontrol.optional-dependencies.filecache;
-
-    meta = {
-      homepage = "https://github.com/espressif/idf-component-manager";
-    };
-  };
-
-  esp-coredump = buildPythonPackage rec {
-    pname = "esp-coredump";
-    version = "1.13.1";
-    pyproject = true;
-
-    src = fetchPypi {
-      inherit version;
-      pname = "esp_coredump";
-      sha256 = "sha256-rz0HbQ4DHB7vClZICYW/Q13N+48MWqEpnup0TyYFzIk=";
-    };
-
-    build-system = [
-      setuptools
-    ];
-
-    doCheck = false;
-
-    propagatedBuildInputs = [
-      construct
-      pygdbmi
-      esptool
-    ];
-
-    meta = {
-      homepage = "https://github.com/espressif/esp-coredump";
-    };
-  };
+  esp-coredump = wheel "esp-coredump" "1.18.1" "sha256-qKCioP6syJ9JXl7gqVuReACHGb3/htnbJ8gY7QyG3TM=" [
+    construct
+    pygdbmi
+    esptool
+    esp-pylib
+    click
+    rich-click
+    rich
+  ];
 
   esptool = buildPythonPackage rec {
     pname = "esptool";
-    version = "4.9.0";
+    version = "5.7.0";
     pyproject = true;
 
     build-system = [
@@ -98,174 +75,80 @@ rec {
 
     src = fetchPypi {
       inherit pname version;
-      sha256 = "sha256-9ja0VS84c835TPry1cN/VAfx8z33NkPv7lE4ZzELao4=";
+      hash = "sha256-zF5mv6fg4BrIFMEmGKv1bi15PZKCeCD2V1XGwSgDTaU=";
     };
 
     doCheck = false;
 
-    propagatedBuildInputs = [
-      intelhex
-      argcomplete
-      bitstring
+    dependencies = [
       cryptography
-      ecdsa
       pyserial
       reedsolo
       pyyaml
+      intelhex
+      rich-click
+      click
+      esp-pylib
+      ecdsa
     ];
-
-    # Replaces esptool.py import with .esptool.py-wrapped
-    postInstall = ''
-      sed -i "2s|^|\n\
-      #fix import esptool patch\n\
-      import importlib.util\n\
-      import importlib.machinery\n\
-      esptool_loader = importlib.machinery.SourceFileLoader(\"esptool\", \"$out/bin/.esptool.py-wrapped\")\n\
-      esptool_spec = importlib.util.spec_from_loader(\"esptool\", esptool_loader)\n\
-      esptool_module = importlib.util.module_from_spec(esptool_spec)\n\
-      esptool_spec.loader.exec_module(esptool_module)\n\
-      sys.modules[\"esptool\"] = esptool_module\n\
-      #end of fix import esptool patch\n|" $out/bin/esp_rfc2217_server.py
-    '';
 
     meta = {
       homepage = "https://github.com/espressif/esptool";
     };
   };
 
-  esp-idf-kconfig = buildPythonPackage rec {
-    pname = "esp-idf-kconfig";
-    version = "2.5.0";
-    pyproject = true;
+  esp-idf-kconfig = wheel "esp-idf-kconfig" "3.15.0" "sha256-Nje29Vhhz6ZmRpbK8XlF7b/cXaHYqog51J/Tqib6bA0=" [
+    esp-pylib
+    pyparsing
+    textual
+  ];
 
-    build-system = [
-      setuptools
-    ];
+  esp-idf-monitor = wheel "esp-idf-monitor" "1.11.0" "sha256-EZhA1cUVwd6MSxPEBZWu8O6Hln2kQbFcZaeiJMcKmj0=" [
+    pyserial
+    esp-coredump
+    esp-idf-panic-decoder
+    pyelftools
+    esp-pylib
+    rich
+    rich-click
+  ];
 
-    src = fetchPypi {
-      inherit version;
-      pname = "esp_idf_kconfig";
-      sha256 = "sha256-G65GbZh1tlOITRJG1bDKfHq247f0/1pzLjyAljHg45I=";
-    };
+  esp-idf-size = wheel "esp-idf-size" "2.4.0" "sha256-0IewaJEr02Vnk1AcmNv8qHZGXJcNd4JVCbea/uPp08M=" [
+    pyyaml
+    rich
+    rich-click
+    esp-pylib
+  ];
 
-    doCheck = false;
+  esp-idf-nvs-partition-gen =
+    wheel "esp-idf-nvs-partition-gen" "0.4.0" "sha256-RNfIIDE4TJTNJZd5fAZjh/XFWLp7adj2WRPGXeaC+So="
+      [
+        cryptography
+        esp-pylib
+      ];
 
-    propagatedBuildInputs = [
-      kconfiglib
+  esp-idf-panic-decoder =
+    wheel "esp-idf-panic-decoder" "1.5.0" "sha256-xxGrr7me/cND4ZxFtkFrFKhj++KRFfr6gmTO+quFuOo="
+      [
+        pyelftools
+        pyparsing
+      ];
 
-      # These packages aren't declared as dependencies but will fail idf.py's
-      # initial dependency check.
-      intelhex
-      rich
-    ];
+  esp-idf-sbom = wheel "esp-idf-sbom" "1.5.0" "sha256-Gwq3LWEM/WSeicpgE5seWUZGiMRUv/nSmgP3esCGxv8=" [
+    pyyaml
+    schema
+    license-expression
+    rich
+    pyparsing
+    esp-pylib
+  ];
 
-    meta = {
-      homepage = "https://github.com/espressif/esp-idf-kconfig";
-    };
-  };
+  pyclang = wheel "pyclang" "0.7.0" "sha256-oZ0zOrAqsN9Ibin6v5YbjjdI2LU0PYFwdk5J8RS7g5M=" [
+    esp-pylib
+    rich
+  ];
 
-  esp-idf-monitor = buildPythonPackage rec {
-    pname = "esp-idf-monitor";
-    version = "1.7.0";
-    pyproject = true;
-
-    src = fetchPypi {
-      inherit version;
-      pname = "esp_idf_monitor";
-      sha256 = "sha256-lU5ec8f7d3R+PzBkfiCVbYbnD7ZO1rOJC3TA5ulKGdk=";
-    };
-
-    build-system = [
-      setuptools
-    ];
-
-    doCheck = false;
-
-    propagatedBuildInputs = [
-      pyserial
-      esp-coredump
-      pyelftools
-      esp-idf-panic-decoder
-    ];
-
-    meta = {
-      homepage = "https://github.com/espressif/esp-idf-monitor";
-    };
-  };
-
-  esp-idf-size = buildPythonPackage rec {
-    pname = "esp-idf-size";
-    version = "1.7.1";
-    pyproject = true;
-
-    build-system = [
-      setuptools
-    ];
-
-    src = fetchPypi {
-      inherit version;
-      pname = "esp_idf_size";
-      sha256 = "sha256-labUYKJukzADWq8eHCXM83FgVJdWIUMgzMqEBNl9zBs=";
-    };
-
-    doCheck = false;
-
-    propagatedBuildInputs = [
-      rich
-      pyyaml
-    ];
-
-    meta = {
-      homepage = "https://github.com/espressif/esp-idf-size";
-    };
-  };
-
-  esp-idf-nvs-partition-gen = buildPythonPackage rec {
-    pname = "esp-idf-nvs-partition-gen";
-    version = "0.1.9";
-    pyproject = true;
-
-    src = fetchPypi {
-      inherit version;
-      pname = "esp_idf_nvs_partition_gen";
-      hash = "sha256-Q6ObVLJDGJ6REJpOmZaMhk8y4g4Ne5wzBSu9JqXxaQ8=";
-    };
-
-    build-system = [
-      setuptools
-    ];
-
-    dependencies = [
-      cryptography
-    ];
-
-    pythonImportsCheck = [ "esp_idf_nvs_partition_gen" ];
-
-    meta = {
-      homepage = "https://pypi.org/project/esp-idf-nvs-partition-gen/";
-    };
-  };
-
-  pyclang = buildPythonPackage rec {
-    pname = "pyclang";
-    version = "0.6.3";
-    pyproject = true;
-
-    build-system = [
-      setuptools
-    ];
-
-    src = fetchPypi {
-      inherit pname version;
-      sha256 = "sha256-CxFRwZhiGfQcuRpXcyQQlejSKD/qqPlHyYnGWE/E1Wo=";
-    };
-
-    doCheck = false;
-
-    meta = {
-      homepage = "https://pypi.org/project/pyclang/";
-    };
-  };
+  idf-drivers-gdb = wheel "idf-drivers-gdb" "0.1.1" "sha256-qrP7xXv870QzK5UQxLwW7+QNS12x9p9zauOXaQ9T8nM=" [ ];
 
   freertos_gdb = buildPythonPackage rec {
     pname = "freertos-gdb";
@@ -285,32 +168,6 @@ rec {
 
     meta = {
       homepage = "https://github.com/espressif/freertos-gdb";
-    };
-  };
-
-  esp-idf-panic-decoder = buildPythonPackage rec {
-    pname = "esp-idf-panic-decoder";
-    version = "1.4.1";
-    pyproject = true;
-
-    build-system = [
-      setuptools
-    ];
-
-    src = fetchPypi {
-      inherit version;
-      pname = "esp_idf_panic_decoder";
-      sha256 = "sha256-l0HQFZlWB0PkiK4EkiIotYBkX5hXHCu9v+f0noUcKwM=";
-    };
-
-    doCheck = false;
-
-    propagatedBuildInputs = [
-      pyelftools
-    ];
-
-    meta = {
-      homepage = "https://github.com/espressif/esp-idf-panic-decoder";
     };
   };
 

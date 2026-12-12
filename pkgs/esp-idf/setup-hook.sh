@@ -7,6 +7,8 @@ addIdfEnvVars() {
         export IDF_TOOLS_PATH="$IDF_PATH/tools"
         export IDF_PYTHON_CHECK_CONSTRAINTS=no
         export IDF_PYTHON_ENV_PATH="$(readlink $IDF_PATH/python-env)"
+        # Read by idf-component-manager >= 3.
+        export ESP_IDF_VERSION="$(cut -c2- "$IDF_PATH/version.txt")"
         addToSearchPath PATH "$IDF_TOOLS_PATH"
 
         # Extra paths from `export.sh` in the ESP-IDF repo.
