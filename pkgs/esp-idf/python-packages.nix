@@ -13,13 +13,13 @@ with pythonPackages;
 rec {
   idf-component-manager = buildPythonPackage rec {
     pname = "idf-component-manager";
-    version = "2.2.2";
+    version = "2.5.3";
     pyproject = true;
 
     src = fetchPypi {
       inherit version;
       pname = "idf_component_manager";
-      sha256 = "sha256-HKOJIThQ05khSBhDzVjX+cF2hWrBivNZXmQZWBpIGvc=";
+      sha256 = "sha256-dA60MxPd0mus9wBf3kZTwRQSUvhNecuQ7z7TapT1DZU=";
     };
 
     build-system = [
@@ -39,6 +39,8 @@ rec {
       pydantic-core
       pydantic-settings
       pyparsing
+      pathvalidate
+      psutil
 
       packaging
       pyyaml
